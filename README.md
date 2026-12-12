@@ -45,8 +45,20 @@ The agent asks instead of assuming, never touches git without permission, plans 
 | 8 | Tester/verifier agents are launched only after asking you. |
 | 9 | Research uses the latest official and trusted documentation only. |
 | 10 | Every `README.md` must contain the Buy Me A Coffee block (see the top of this file). |
+| 11 | The agent lists the files it will change before editing. Anything else, and any delete or overwrite of a file it didn't create, needs permission. |
+| 12 | Token discipline: search before reading, never re-read unchanged files, keep `CONTEXT.md` and `PLAN.md` small. |
 
-Sensitive changes that always need permission: authentication/authorization, secrets and env files, payments, database schema and migrations, deleting or moving files or data, CI/CD and deployment config, dependency additions or major upgrades, public API contracts, security configuration, and anything irreversible.
+Sensitive changes that always need permission: authentication/authorization, secrets and env files, payments, database schema and migrations, deleting or moving files or data, CI/CD and deployment config, dependency additions or major upgrades (exact name and version, official registry only), public API contracts, security configuration, and anything irreversible.
+
+### Enforced by the tool, not just the prompt
+
+Rules in a prompt can be forgotten in a long session. `init` therefore proposes a committed `.claude/settings.json` that makes Claude Code itself ask before every git command and every `PLAN.md` edit, and block reading `.env` files. When the tool shows that prompt, the agent doesn't ask a second time in chat, which saves a round trip.
+
+Other tools keep these settings in your user config, which the agent never edits. Set them yourself:
+
+- **Codex:** in `~/.codex/config.toml`, add `[projects."/path/to/project"]` with `trust_level = "untrusted"`. Avoid `--full-auto` and full-access mode.
+- **Gemini CLI:** keep the default approval mode; never use `--yolo`.
+- **Copilot, Cursor, Windsurf:** keep "ask before running commands and editing" on; don't enable auto-run.
 
 ## Install
 
@@ -151,10 +163,10 @@ The agent will:
 1. **You describe the task.** The agent reads `CONTEXT.md`, `AGENTS.md` and `PLAN.md` first.
 2. **It asks about every doubt** in one message and waits.
 3. **It proposes plan tasks** and asks permission to write them to `PLAN.md`.
-4. **You approve.** It builds task by task, staying in scope.
+4. **You approve.** It lists the files it will change, then builds task by task, staying in scope.
 5. **It reports**, and asks permission to mark the finished task complete in `PLAN.md`.
 6. **It asks whether to launch a tester/verifier agent.** Nothing runs until you answer.
-7. **It updates `CONTEXT.md`** for the next session.
+7. **It updates `CONTEXT.md`** once for the next session, keeping it under about 60 lines.
 
 ### Example
 
@@ -186,6 +198,8 @@ If you ask for something that conflicts with the plan being implemented, the age
 | `PLAN.md` | yes | Task-by-task blueprint any agent can take over | **no, permission for every change** |
 | `CONTEXT.md` | **no (gitignored)** | Shared memory between sessions and models | yes, kept short and current |
 | `README.md` | yes | Project docs, must include the badge block | when the task involves it |
+| `PLAN-DONE.md` | yes | Archive of finished tasks, keeps `PLAN.md` small | **no, same rule as `PLAN.md`** |
+| `.claude/settings.json` | yes | Claude Code permission rules enforcing the strict rules | only on `init` or when asked |
 
 Templates for all of them are in [`skills/project-expert/references/templates.md`](skills/project-expert/references/templates.md).
 
