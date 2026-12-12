@@ -57,7 +57,7 @@ No `git clone` needed. Pick one option, then restart your agent.
 Requires [Node.js](https://nodejs.org). This is the open `skills` CLI behind [skills.sh](https://skills.sh); it downloads the skill straight from this repo.
 
 ```bash
-npx skills add sharafas-om/project-expert-skill -g -a claude-code -y
+npx skills add sharafas-om/project-expert-skill
 ```
 
 - `-g` installs for your user (all projects). Leave it out to install into the current project only.
