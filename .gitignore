@@ -1,0 +1,9 @@
+# Built release files (attach these to GitHub Releases instead)
+*.skill
+*.zip
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

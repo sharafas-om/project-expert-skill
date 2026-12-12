@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate
+        run: |
+          f=skills/project-expert/SKILL.md
+          test -f "$f"
+          test -f skills/project-expert/references/templates.md
+          grep -q '^name: project-expert$' "$f"
+          grep -q '^description: .\+' "$f"
+          grep -q 'buymeacoffee.com/sharafas.om' README.md
+          bash -n install.sh
+
+      - name: Build package
+        run: |
+          cd skills
+          zip -r ../project-expert.skill project-expert
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" project-expert.skill \
+            --title "$GITHUB_REF_NAME" --generate-notes
