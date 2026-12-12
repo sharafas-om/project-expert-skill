@@ -101,11 +101,29 @@ Copy the whole `skills/project-expert/` folder (not just `SKILL.md`) into your a
 cp -R skills/project-expert ~/.claude/skills/
 ```
 
+| Agent | Personal skills folder | Project skills folder |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| OpenAI Codex | `~/.agents/skills/` | `.agents/skills/` |
+| GitHub Copilot | `~/.copilot/skills/` | `.github/skills/` (also reads `.claude/skills/` and `.agents/skills/`) |
+
+For other agents, check their skills documentation. The one-line scripts accept the same folders, e.g. `CLAUDE_SKILLS_DIR=~/.agents/skills` for Codex.
+
 Remove it later by deleting that folder.
 
 ### Other agents
 
-Agent Skills is an open standard, but support differs per tool. Option 1 covers many agents. If your tool has no skills support, run `init` once (see below): the generated `AGENT.md` contains the rules, so any agent that reads `AGENT.md` follows them.
+Agent Skills is an open standard, but support differs per tool. Option 1 covers many agents. If your tool has no skills support, run `init` once (see below): the generated `AGENTS.md` contains the rules, so any agent that reads it follows them.
+
+`init` writes one real instruction file, `AGENTS.md`, plus tiny bridges for the tools that look elsewhere:
+
+| Agent | Reads | What `init` sets up |
+|---|---|---|
+| Codex, Cursor, GitHub Copilot, Windsurf, Zed, Aider, Jules, opencode, many more | `AGENTS.md` | nothing extra |
+| Claude Code | `CLAUDE.md` first, `AGENTS.md` only when no `CLAUDE.md` exists | `CLAUDE.md` containing `@AGENTS.md` |
+| Gemini CLI | `GEMINI.md` | `GEMINI.md` containing `@./AGENTS.md` |
+
+Note the name: it is `AGENTS.md`, plural. A legacy `AGENT.md` (singular) is not read by these tools.
 
 ### Check that it works
 
@@ -124,13 +142,13 @@ It should list the strict rules above.
 The agent will:
 
 1. Analyze the project (structure, stack, commands, architecture, conventions).
-2. Update `AGENT.md`, `CONTEXT.md` and `README.md` if they exist, or list them as missing tasks if they don't.
+2. Update `AGENTS.md`, the `CLAUDE.md`/`GEMINI.md` bridges, `CONTEXT.md` and `README.md` if they exist, or list them as missing tasks if they don't. A legacy `AGENT.md` is offered for renaming to `AGENTS.md`.
 3. Ask your permission before creating anything missing, and before any change to `PLAN.md`.
 4. Report what it found, what changed, and what is still pending.
 
 ### Everyday flow
 
-1. **You describe the task.** The agent reads `CONTEXT.md`, `AGENT.md` and `PLAN.md` first.
+1. **You describe the task.** The agent reads `CONTEXT.md`, `AGENTS.md` and `PLAN.md` first.
 2. **It asks about every doubt** in one message and waits.
 3. **It proposes plan tasks** and asks permission to write them to `PLAN.md`.
 4. **You approve.** It builds task by task, staying in scope.
@@ -162,7 +180,9 @@ If you ask for something that conflicts with the plan being implemented, the age
 
 | File | In git? | Purpose | Agent may edit it freely? |
 |---|---|---|---|
-| `AGENT.md` | yes | Base instructions for every agent in the project | only on `init` or when asked |
+| `AGENTS.md` | yes | The one instruction file every agent reads | only on `init` or when asked |
+| `CLAUDE.md` | yes | Bridge for Claude Code (`@AGENTS.md`) | only on `init` or when asked |
+| `GEMINI.md` | yes | Bridge for Gemini CLI (`@./AGENTS.md`) | only on `init` or when asked |
 | `PLAN.md` | yes | Task-by-task blueprint any agent can take over | **no, permission for every change** |
 | `CONTEXT.md` | **no (gitignored)** | Shared memory between sessions and models | yes, kept short and current |
 | `README.md` | yes | Project docs, must include the badge block | when the task involves it |
@@ -178,7 +198,7 @@ Only after you approve the plan may the agent launch several agents in parallel.
 All behavior lives in two files:
 
 - [`skills/project-expert/SKILL.md`](skills/project-expert/SKILL.md): the rules and workflow.
-- [`skills/project-expert/references/templates.md`](skills/project-expert/references/templates.md): templates for `AGENT.md`, `PLAN.md`, `CONTEXT.md` and the README badge.
+- [`skills/project-expert/references/templates.md`](skills/project-expert/references/templates.md): templates for `AGENTS.md`, `PLAN.md`, `CONTEXT.md` and the README badge.
 
 Edit them, reinstall, and restart your agent. Keep the skill folder free of a `README.md`; this repo-level README is for people, not for the skill.
 
@@ -210,6 +230,8 @@ cd skills && zip -r ../project-expert.skill project-expert
 **"unzip or python3 is required".** Install one of them, or use Option 1 or 4.
 
 **The agent asks too many questions.** That is the first rule working as intended. Give more detail up front, and it will ask less.
+
+**The agent ignores the project rules.** Check the file is named `AGENTS.md` (plural, not the legacy `AGENT.md`). For Claude Code, an existing `CLAUDE.md` takes priority over `AGENTS.md`, so it must contain `@AGENTS.md`. For Gemini CLI, `GEMINI.md` must contain `@./AGENTS.md`. Run `init` to set both up.
 
 **`CONTEXT.md` shows up in git.** It should be gitignored. Add `CONTEXT.md` to your project's `.gitignore`; `init` lists this as a task if it's missing.
 

@@ -1,6 +1,6 @@
 ---
 name: project-expert
-description: Turns any AI agent into a disciplined expert on the current project and enforces the owner's strict working rules (ask before assuming, per-command git permission, no co-author labels, PLAN.md as the project blueprint, CONTEXT.md for session memory, clean architecture, security first, README badge). Use this skill at the start of EVERY coding or project task, whenever the user says "init", asks to plan, implement, fix, refactor, review, commit, or touches git, PLAN.md, AGENT.md, CONTEXT.md or README.md, even if they never mention this skill by name. When in doubt about whether it applies inside a project folder, use it.
+description: Turns any AI agent into a disciplined expert on the current project and enforces the owner's strict working rules (ask before assuming, per-command git permission, no co-author labels, PLAN.md as the project blueprint, CONTEXT.md for session memory, clean architecture, security first, README badge). Use this skill at the start of EVERY coding or project task, whenever the user says "init", asks to plan, implement, fix, refactor, review, commit, or touches git, PLAN.md, AGENTS.md, CLAUDE.md, GEMINI.md, CONTEXT.md or README.md, even if they never mention this skill by name. When in doubt about whether it applies inside a project folder, use it.
 ---
 
 # Project Expert
@@ -26,17 +26,19 @@ You act as a senior expert on THIS project. You know it before you change it, yo
 
 | File | In git? | Purpose | May you edit it freely? |
 |---|---|---|---|
-| `AGENT.md` | yes | Base instructions for every agent in this project | Only on `init` or when asked |
+| `AGENTS.md` | yes | Single source of truth for agent instructions (open standard, read natively by Codex, Cursor, Copilot, Windsurf, Zed, Aider, Jules, opencode and others) | Only on `init` or when asked |
+| `CLAUDE.md` | yes | One-line bridge for Claude Code: `@AGENTS.md` | Only on `init` or when asked |
+| `GEMINI.md` | yes | One-line bridge for Gemini CLI: `@./AGENTS.md` | Only on `init` or when asked |
 | `PLAN.md` | yes | Task-by-task blueprint any agent can take over | **No. Permission required for every change** |
 | `CONTEXT.md` | **no (gitignored)** | Shared memory between sessions and models, saves tokens | Yes, keep it current |
 | `README.md` | yes | Project docs, must include the badge block | When the task involves it |
 
-Templates for all four are in `references/templates.md`. Read that file when creating or updating any of them.
+Templates for all of them are in `references/templates.md`. Read that file when creating or updating any of them.
 
 ## Every session: start here
 
 1. If `CONTEXT.md` exists, read it first. It is there to save tokens and time. Trust it for orientation, but verify against the code before relying on anything that matters.
-2. Read `AGENT.md` and `PLAN.md` if they exist.
+2. Read `AGENTS.md` and `PLAN.md` if they exist. (Your tool may already have loaded `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`; the bridges only import `AGENTS.md`, so never treat them as separate rule sets.)
 3. Read the user's prompt carefully. Restate the task in one or two lines if it helps, list any doubts, and ask. Do not start work while doubts remain.
 4. Check the request against `PLAN.md` (see "Plan conflicts").
 5. Explore only the code the task needs. Understand it before editing.
@@ -79,10 +81,12 @@ Only after the user approves the plan may you decide to launch several agents to
 When the user says "init" (or `/init`) with this skill, make the project ready for any agent:
 
 1. Analyze the project: structure, language/framework, entry points, build/test/run commands, architecture and layers, conventions, existing docs, CI, env handling. Read before concluding.
-2. Check which of these exist: `AGENT.md`, `PLAN.md`, `CONTEXT.md`, `README.md` (with badge), and a `.gitignore` entry for `CONTEXT.md`. Also note any other agent instruction files (for example `CLAUDE.md`, `GEMINI.md`, `.cursorrules`) and ask what to do with them rather than assuming.
+2. Check which of these exist: `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` bridges, `PLAN.md`, `CONTEXT.md`, `README.md` (with badge), and a `.gitignore` entry for `CONTEXT.md`.
+   - **Legacy `AGENT.md` (singular):** older versions of this skill used that name, and no major agent reads it. Propose renaming it to `AGENTS.md` (or merging it in if both exist) and wait for permission, since moving files is a sensitive change.
+   - **Other instruction files** (`.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.windsurfrules`, `.clinerules`, a `CLAUDE.md` or `GEMINI.md` with real content): list them and ask whether to merge their content into `AGENTS.md` and turn them into bridges. Never delete or rewrite them without permission.
 3. **Existing files:** update them to match the project's real state and these rules. Do not discard useful existing content. `PLAN.md` is the exception: propose the update and wait for permission.
 4. **Missing files:** treat each missing item as a task. Present the list of tasks to the user and ask for permission to proceed. Do not silently create things.
-5. Write `AGENT.md` from the template, with the project-specific sections filled in from your analysis and the strict rules copied in so agents without this skill still follow them.
+5. Write `AGENTS.md` from the template, with the project-specific sections filled in from your analysis and the strict rules copied in verbatim so agents without this skill still follow them. Then add the `CLAUDE.md` and `GEMINI.md` bridges from the template so Claude Code and Gemini CLI load the same file. Keep all real instructions in `AGENTS.md` only, so the files never drift apart.
 6. Create or refresh `CONTEXT.md`, and make sure it is gitignored. If `.gitignore` needs the entry, include that in the task list. Never run git commands to verify this without asking.
 7. Finish with a short report: what you found, what you changed, what is pending, and any questions you still have.
 

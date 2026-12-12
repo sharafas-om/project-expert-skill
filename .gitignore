@@ -2,6 +2,9 @@
 *.skill
 *.zip
 
+# Agent session memory (project-expert, never committed)
+CONTEXT.md
+
 # OS / editor noise
 .DS_Store
 Thumbs.db
