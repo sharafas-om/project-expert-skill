@@ -1,0 +1,191 @@
+# init
+
+Read this when the user says `init` (or `/init`), or asks to set up or refresh the agent files. The goal is a project any agent can work in as an expert from its first message.
+
+Contents: [Procedure](#procedure) · [AGENTS.md](#agentsmd) · [Bridges](#claudemd-and-geminimd-bridges) · [CONTEXT.md](#contextmd) · [README badge](#readme-badge-optional) · [Enforcement settings](#enforcement-settings)
+
+## Procedure
+
+1. **Analyze.** Structure, stack, entry points, run/build/test/lint commands (including how to run a single test), layers and dependency direction, conventions, domain terms, existing docs, CI, env handling. Use read-only git (`log`, `blame`) where history explains a design. Search and sample; do not read every file. Run the test and lint commands once if the tool lets you, so `AGENTS.md` records verified commands and not guesses.
+2. **Check what exists:** `AGENTS.md`, the `CLAUDE.md` and `GEMINI.md` bridges, `PLAN.md`, `CONTEXT.md`, `README.md`, `.claude/settings.json`, and a `.gitignore` entry for `CONTEXT.md`.
+   - **Legacy `AGENT.md` (singular):** no major agent reads it. Include renaming it to `AGENTS.md` (or merging, if both exist) in your list.
+   - **Other instruction files** (`.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.windsurfrules`, `.clinerules`, a `CLAUDE.md` or `GEMINI.md` with real content): include merging their content into `AGENTS.md` and turning them into bridges. Never drop useful content.
+3. **Ask once, in one message:**
+   - The questions your analysis could not answer and that change what you write.
+   - **Verifier agents:** should a separate tester/verifier agent run after tasks: `ask` each time (default), `always`, or `never`?
+   - **README badge:** "Do you want a support badge (for example Buy Me A Coffee) in `README.md`?" It is optional and off by default. If yes, take their username or link, or a complete HTML/Markdown block of their own (see [README badge](#readme-badge-optional)).
+   - The list of everything you will create, change, rename or merge, including the enforcement settings below. Wait for approval of the list; that approval covers the listed items, so do not ask again per file. A `PLAN.md` change is always shown as an exact edit.
+4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the two settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an older `AGENTS.md` has a "Strict rules" section from a previous version of this skill, replace it with the agreement.
+5. **Add the bridges**, the enforcement settings, and the badge if the user chose one.
+6. **Create or refresh `CONTEXT.md`** and make sure `.gitignore` lists it.
+7. **Report briefly:** what you found, what you wrote, what is pending. Tell the user which user-level settings to check for their other tools (see [Enforcement settings](#enforcement-settings)).
+
+## AGENTS.md
+
+One instruction file for every agent, at the repository root, named `AGENTS.md` (plural, uppercase). Every session pays for it, so write facts an agent cannot see quickly from the code, one line each, and leave out any section that would be empty. Aim for under about 150 lines including the agreement.
+
+````markdown
+# AGENTS.md
+
+## Project
+- **What it is:** <one or two lines>
+- **Stack:** <languages, frameworks, key libraries with major versions>
+
+## Commands (verified <date>)
+- run: `<cmd>` · build: `<cmd>` · lint: `<cmd>`
+- test all: `<cmd>` · test one file or case: `<cmd>`
+
+## Architecture
+- <layer>: `<path>` (<what it owns>)
+- Dependency direction: <e.g. routes -> services -> repositories>
+- Forbidden: <e.g. UI code importing from the data layer>
+
+## Where to change what
+- <concern, e.g. HTTP routes>: `<path>`
+- <concern, e.g. database access>: `<path>` (only place allowed to <...>)
+
+## Recipes
+- To add <a common thing, e.g. an endpoint>: copy `<existing example path>`, then <the two or three places to register it>.
+
+## Glossary
+- **<domain term>:** <what it means here>
+
+## Invariants
+- <something that must stay true, e.g. "every query filters by tenant_id">
+
+## Gotchas
+- <a lasting trap and how to avoid it>
+
+## Done means
+- <e.g. lint passes, the tests covering the change pass, no new warnings>
+
+## Settings
+- **Verifier agents:** <ask | always | never>
+- **README badge:** <none, or the exact block to keep in README.md>
+
+## Files agents use
+- `PLAN.md` (in git): the user's task-by-task plan. `PLAN-DONE.md` is its archive.
+- `CONTEXT.md` (gitignored): where work stands. Read first, keep short.
+- `CLAUDE.md` / `GEMINI.md`: one-line bridges that import this file. All instructions live here.
+
+## Working agreement
+<copy the whole "Working agreement" section of SKILL.md here, verbatim, with its subsections>
+````
+
+## CLAUDE.md and GEMINI.md bridges
+
+Claude Code loads `AGENTS.md` by itself only in recent versions and only when no `CLAUDE.md` exists; Gemini CLI reads `GEMINI.md`. The bridges make both load `AGENTS.md` in every case, so there is one source of truth. Each contains only the import line.
+
+`CLAUDE.md`:
+
+```markdown
+@AGENTS.md
+```
+
+`GEMINI.md`:
+
+```markdown
+@./AGENTS.md
+```
+
+Tool-specific extras may stay in a bridge below the import line.
+
+## CONTEXT.md
+
+Gitignored and volatile: only what the next session needs and cannot get from `AGENTS.md` or the code. Do not repeat the project summary, map or commands here. Keep it under about 25 lines.
+
+```markdown
+# CONTEXT (not in git)
+
+_Updated: <date> by <agent/model>_
+
+## Focus
+- Working on: <PLAN.md task ID or one line>
+- Stopped at: <what is done, what is next>
+
+## Open questions
+- <awaiting the user's answer>
+
+## Fresh gotchas
+- <found recently; propose moving lasting ones to AGENTS.md>
+```
+
+## README badge (optional)
+
+Add a badge only if the user said yes, and use only what they gave you. Never invent a username or link.
+
+For a Buy Me A Coffee username, build this block and put it at the top of `README.md`:
+
+```html
+<p align="center">
+  <a href="https://www.buymeacoffee.com/<username>"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
+</p>
+```
+
+If the user gave another link (GitHub Sponsors, Ko-fi, Patreon) or their own block, use that instead, and ask where it should go if they did not say. Record the final block under `README badge` in `AGENTS.md`. From then on, keep it in `README.md` unchanged whenever the README is edited. If the setting is `none`, add nothing and leave any existing badge alone.
+
+## Enforcement settings
+
+Text rules can be forgotten in a long session; the tool's permission rules cannot. Include these in the init list.
+
+**Claude Code: `.claude/settings.json`** (committed, so every clone gets it). Rules are checked in the order deny, ask, allow, and the first match wins.
+
+```json
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": { "commit": "", "pr": "" },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git blame *)",
+      "Bash(git ls-files *)",
+      "Bash(git grep *)"
+    ],
+    "ask": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(git fetch *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git reset *)",
+      "Bash(git restore *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git branch *)",
+      "Bash(git stash *)",
+      "Bash(git tag *)",
+      "Bash(git clean *)",
+      "Bash(git rm *)",
+      "Bash(git mv *)",
+      "Bash(git cherry-pick *)",
+      "Bash(git revert *)",
+      "Bash(git config *)",
+      "Bash(git remote *)",
+      "Edit(/PLAN.md)",
+      "Edit(/PLAN-DONE.md)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)"
+    ]
+  }
+}
+```
+
+- **Windows:** the PowerShell tool has its own rules. Add a `PowerShell(git ...)` copy of every `Bash(git ...)` line.
+- `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 3).
+- A trailing ` *` also matches the bare command, and each part of a compound command is checked separately. A form such as `git -C <dir> push` is not matched, so the written rule still applies: ask in chat.
+- The `.env` patterns match at any depth and also cover `.env.example`. If the project needs agents to read an example file, narrow the second pattern with the user.
+- The deny rules cover the file tools and common shell readers (`cat`, `head`, `tail`), not every script. Do not rely on them as the only protection for secrets.
+- If the file already exists, merge these entries in and keep every existing rule. Add project-specific entries (other secret files, deploy commands) only after asking.
+
+**Other tools** keep approval settings in user-level config outside the project. Never edit those; tell the user:
+
+- **Codex:** in `~/.codex/config.toml`, add `[projects."<absolute project path>"]` with `trust_level = "untrusted"`. Do not use `--full-auto`, `danger-full-access` or `approval_policy = "never"`.
+- **Gemini CLI:** keep the default approval mode; never start it with `--yolo`.
+- **GitHub Copilot, Cursor, Windsurf and others:** keep agent mode on "ask before running commands and editing"; do not enable auto-run or auto-approve.

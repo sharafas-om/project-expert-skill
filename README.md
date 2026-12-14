@@ -4,14 +4,15 @@
 
 # project-expert
 
-An [Agent Skill](https://claude.com/resources/guides/the-complete-guide-to-building-skills-for-claude) that makes any AI agent behave like a disciplined expert on **your** project, and forces it to follow a strict set of working rules.
+An [Agent Skill](https://claude.com/resources/guides/the-complete-guide-to-building-skills-for-claude) that makes any AI agent behave like a disciplined, token-efficient expert on **your** project.
 
-The agent asks instead of assuming, never touches git without permission, plans in a `PLAN.md` any other agent can take over, and keeps a gitignored `CONTEXT.md` so new sessions start fast and cheap.
+The agent learns the project before changing it, looks things up before asking, matches its process to the size of the task, proves its work, and keeps git and your plan under your control.
 
 ## Contents
 
 - [What you get](#what-you-get)
-- [The strict rules](#the-strict-rules)
+- [How it stays cheap](#how-it-stays-cheap)
+- [The rules](#the-rules)
 - [Install](#install)
 - [Usage](#usage)
 - [The files it manages](#the-files-it-manages)
@@ -24,35 +25,54 @@ The agent asks instead of assuming, never touches git without permission, plans 
 
 ## What you get
 
-- **No guessing.** Doubts are asked and confirmed before any work starts.
-- **Git under your control.** Every git command needs your permission, one command at a time, every time.
-- **A real blueprint.** `PLAN.md` is task-by-task, with acceptance criteria, so any agent from small to frontier can pick up where another stopped.
-- **Cheap, fast sessions.** `CONTEXT.md` carries context between sessions and models.
-- **One-command onboarding.** `init` analyzes a project and sets up or updates every required file.
-- **Clean code.** Clean architecture, no unnecessary wrappers or abstractions, security always.
+- **A project expert.** `init` writes an `AGENTS.md` with the architecture, a "where to change what" map, recipes, a glossary, invariants and verified commands, so every session starts informed.
+- **Fewer interruptions.** The agent answers its own questions from the code and asks only when the answer changes what it builds.
+- **Process that fits the task.** A typo fix is just done. A feature gets a short plan. A milestone gets a `PLAN.md` any other agent can take over.
+- **Git under your control.** Reading history is free; every command that changes anything needs your permission, each time.
+- **Verified work.** The agent runs the narrowest test that covers the change and tells you the result.
+- **One reply per task.** Everything that needs you arrives together in the closing message.
 
-## The strict rules
+## How it stays cheap
+
+The skill is split into layers, and each loads only when needed:
+
+| Layer | File | Loaded |
+|---|---|---|
+| Always on | Your project's `AGENTS.md` (project knowledge plus the working agreement) | Every session, by the tool |
+| On demand | The skill: `SKILL.md`, `references/init.md`, `references/planning.md` | Only for `init`, planning, multi-agent work, or a project without an agreement yet |
+| Volatile | `CONTEXT.md` (gitignored, about 25 lines) | Start of each session |
+
+After `init`, a normal session pays for `AGENTS.md` and a few lines of `CONTEXT.md`, not for the skill.
+
+## The rules
 
 | # | Rule |
 |---|------|
-| 1 | Analyze the prompt first. Ask about any doubt and wait for confirmation. Never assume. |
-| 2 | No git command without permission. Permission is per command and is never reused, even for the same command. |
-| 3 | Commits never include a co-author label. |
-| 4 | `PLAN.md` is never touched without explicit permission. Tasks that break the current plan are refused. |
-| 5 | Clean architecture. No over-engineering, no unnecessary wrappers or functions. |
-| 6 | Security is never compromised, even if you ask the agent to bypass it. |
+| 1 | Look it up, then ask only if it matters. Small gaps become a one-line stated assumption. |
+| 2 | Read-only git (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `grep`) is free. Every other git command needs permission, per command, never reused. |
+| 3 | No co-author label or AI attribution on commits or pull requests. |
+| 4 | `PLAN.md` content is never changed without permission. Approving a plan lets the agent tick its tasks as done. Work that breaks the plan is refused. |
+| 5 | Smallest correct change. Clean architecture, no unnecessary wrappers or functions. |
+| 6 | Security is never weakened, even if you ask. |
 | 7 | Understand before changing. Sensitive changes need permission first. |
-| 8 | Tester/verifier agents are launched only after asking you. |
-| 9 | Research uses the latest official and trusted documentation only. |
-| 10 | Every `README.md` must contain the Buy Me A Coffee block (see the top of this file). |
-| 11 | The agent lists the files it will change before editing. Anything else, and any delete or overwrite of a file it didn't create, needs permission. |
-| 12 | Token discipline: search before reading, never re-read unchanged files, keep `CONTEXT.md` and `PLAN.md` small. |
+| 8 | Prove it works: run the narrowest test and report the result. Verifier agents follow your `ask` / `always` / `never` setting. |
+| 9 | Research uses the latest official documentation, and the source is named. |
+| 10 | Stay in scope. Ask before touching files outside the task's area or deleting files it didn't create. |
+| 11 | Token discipline: search before reading, never re-read unchanged files, run one test not the suite. |
 
 Sensitive changes that always need permission: authentication/authorization, secrets and env files, payments, database schema and migrations, deleting or moving files or data, CI/CD and deployment config, dependency additions or major upgrades (exact name and version, official registry only), public API contracts, security configuration, and anything irreversible.
 
+### Task sizes
+
+| Size | Example | What the agent does |
+|---|---|---|
+| Trivial | Fix a typo, rename a variable | Does it, verifies, reports in two lines |
+| Standard | Add an endpoint, fix a bug across a few files | Gives a short plan in chat and continues unless it has a question or the change is sensitive |
+| Large | A new feature area or milestone | Proposes `PLAN.md` tasks and waits for your approval |
+
 ### Enforced by the tool, not just the prompt
 
-Rules in a prompt can be forgotten in a long session. `init` therefore proposes a committed `.claude/settings.json` that makes Claude Code itself ask before every git command and every `PLAN.md` edit, and block reading `.env` files. When the tool shows that prompt, the agent doesn't ask a second time in chat, which saves a round trip.
+Rules in a prompt can be forgotten in a long session. `init` therefore proposes a committed `.claude/settings.json` that makes Claude Code itself ask before git commands that change anything and before `PLAN.md` edits, block reading `.env` files, and drop its commit attribution. When the tool shows that prompt, the agent doesn't ask a second time in chat.
 
 Other tools keep these settings in your user config, which the agent never edits. Set them yourself:
 
@@ -62,11 +82,7 @@ Other tools keep these settings in your user config, which the agent never edits
 
 ## Install
 
-No `git clone` needed. Pick one option, then restart your agent.
-
-### Option 1: `skills` CLI (Claude Code, Cursor, Codex and many more)
-
-Requires [Node.js](https://nodejs.org). This is the open `skills` CLI behind [skills.sh](https://skills.sh); it downloads the skill straight from this repo.
+Installed with the open `skills` CLI behind [skills.sh](https://skills.sh). It needs [Node.js](https://nodejs.org) and downloads the skill straight from this repo, so no `git clone` is needed:
 
 ```bash
 npx skills add sharafas-om/project-expert-skill
@@ -77,55 +93,11 @@ npx skills add sharafas-om/project-expert-skill
 - Later: `npx skills update` to update, `npx skills remove project-expert` to uninstall.
 - The CLI collects anonymous usage data. Disable it with `DO_NOT_TRACK=1`.
 
-### Option 2: one-line script (Claude Code, no Node needed)
-
-**macOS / Linux**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/sharafas-om/project-expert-skill/main/install.sh | bash
-```
-
-**Windows (PowerShell)**
-
-```powershell
-irm https://raw.githubusercontent.com/sharafas-om/project-expert-skill/main/install.ps1 | iex
-```
-
-The script downloads the latest release and installs it to `~/.claude/skills/project-expert` (on Windows, `%USERPROFILE%\.claude\skills\project-expert`), replacing any older copy. It needs `curl` plus `unzip` or `python3` on macOS/Linux; PowerShell has everything it needs built in.
-
-Piping a script into a shell runs code from the internet. If you prefer to read it first, open [`install.sh`](install.sh) or [`install.ps1`](install.ps1), or use Option 1 or 4.
-
-Environment variables: `CLAUDE_SKILLS_DIR` changes the skills folder, and `SKILL_URL` points at a different package (for example your fork).
-
-### Option 3: Claude.ai and Claude desktop app
-
-1. Download `project-expert.skill` from the [latest release](https://github.com/sharafas-om/project-expert-skill/releases/latest).
-2. Open **Settings > Capabilities > Skills**, click **Upload skill**, and select the file.
-3. Turn the skill on.
-
-Menu names can change between app versions. If you can't find it, check Anthropic's current skills documentation.
-
-### Option 4: manual
-
-Copy the whole `skills/project-expert/` folder (not just `SKILL.md`) into your agent's skills directory, for example:
-
-```bash
-cp -R skills/project-expert ~/.claude/skills/
-```
-
-| Agent | Personal skills folder | Project skills folder |
-|---|---|---|
-| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
-| OpenAI Codex | `~/.agents/skills/` | `.agents/skills/` |
-| GitHub Copilot | `~/.copilot/skills/` | `.github/skills/` (also reads `.claude/skills/` and `.agents/skills/`) |
-
-For other agents, check their skills documentation. The one-line scripts accept the same folders, e.g. `CLAUDE_SKILLS_DIR=~/.agents/skills` for Codex.
-
-Remove it later by deleting that folder.
+Restart your agent after installing.
 
 ### Other agents
 
-Agent Skills is an open standard, but support differs per tool. Option 1 covers many agents. If your tool has no skills support, run `init` once (see below): the generated `AGENTS.md` contains the rules, so any agent that reads it follows them.
+Agent Skills is an open standard, but support differs per tool. The `skills` CLI covers many agents. If your tool has no skills support, run `init` once (see below): the generated `AGENTS.md` contains the rules, so any agent that reads it follows them.
 
 `init` writes one real instruction file, `AGENTS.md`, plus tiny bridges for the tools that look elsewhere:
 
@@ -143,7 +115,7 @@ Open a project and ask your agent:
 
 > Use the project-expert skill. What rules are you following in this project?
 
-It should list the strict rules above.
+It should list the rules above.
 
 ## Usage
 
@@ -153,36 +125,40 @@ It should list the strict rules above.
 
 The agent will:
 
-1. Analyze the project (structure, stack, commands, architecture, conventions).
-2. Update `AGENTS.md`, the `CLAUDE.md`/`GEMINI.md` bridges, `CONTEXT.md` and `README.md` if they exist, or list them as missing tasks if they don't. A legacy `AGENT.md` is offered for renaming to `AGENTS.md`.
-3. Ask your permission before creating anything missing, and before any change to `PLAN.md`.
-4. Report what it found, what changed, and what is still pending.
+1. Analyze the project (structure, stack, commands, architecture, conventions, domain terms).
+2. Ask two things: when it should launch verifier agents (`ask`, `always` or `never`), and whether you want a support badge in `README.md`.
+3. Show one list of everything it would create or change, and wait for your approval.
+4. Write `AGENTS.md`, the `CLAUDE.md`/`GEMINI.md` bridges, `CONTEXT.md` and the enforcement settings.
+5. Report what it found, what changed, and what is still pending.
+
+### Optional support badge
+
+The badge is off unless you want it. During `init` the agent asks, and you can answer with a [Buy Me A Coffee](https://www.buymeacoffee.com) username, any link, or your own HTML or Markdown block (GitHub Sponsors, Ko-fi, anything). Your choice is saved under `README badge` in `AGENTS.md`, and agents keep that block in `README.md` unchanged. Set it to `none`, or edit the block, whenever you like.
 
 ### Everyday flow
 
-1. **You describe the task.** The agent reads `CONTEXT.md`, `AGENTS.md` and `PLAN.md` first.
-2. **It asks about every doubt** in one message and waits.
-3. **It proposes plan tasks** and asks permission to write them to `PLAN.md`.
-4. **You approve.** It lists the files it will change, then builds task by task, staying in scope.
-5. **It reports**, and asks permission to mark the finished task complete in `PLAN.md`.
-6. **It asks whether to launch a tester/verifier agent.** Nothing runs until you answer.
-7. **It updates `CONTEXT.md`** once for the next session, keeping it under about 60 lines.
+1. **You describe the task.** The agent reads `CONTEXT.md` and already has `AGENTS.md`.
+2. **It sizes the task** and looks up what it needs in the code. It asks only what it can't find and what matters, in one message.
+3. **It works**: straight away for trivial tasks, after a short plan for standard ones, after your approval of `PLAN.md` tasks for large ones.
+4. **It verifies** with the narrowest test or lint command.
+5. **It closes with one message**: what changed, what it ran, and everything that needs your answer.
+6. **It updates `CONTEXT.md`** once if the state of work changed.
 
 ### Example
 
 > **You:** Add password reset to the API.
 >
-> **Agent:** Before I start: should reset links expire, and after how long? Which email provider does the project use? Also, this touches authentication, so I need your permission to proceed with changes in that area. Once you answer, I'll propose the tasks for `PLAN.md`.
+> **Agent:** The project already sends mail through `app/mail.py` and sessions expire after 24h, so I'll reuse both. One question: how long should a reset link stay valid? This also touches authentication, so I need your go-ahead before I change that area. After your answer I'll propose the `PLAN.md` tasks.
 
 ### Git permission in practice
 
-> **Agent:** I'd like to run `git status`. May I?
+> **Agent:** *(runs `git status` and `git diff` without asking)* The change is ready. I'd like to run `git commit -m "Add password reset"`. May I?
 >
 > **You:** Yes.
 >
-> *(Later)* **Agent:** I'd like to run `git status` again. May I?
+> *(Later)* **Agent:** I'd like to run `git commit -m "Fix reset link expiry"`. May I?
 
-That repeat is intentional. Permission is never carried over.
+That repeat is intentional. Permission for a command that changes something is never carried over.
 
 ### When a request breaks the plan
 
@@ -192,62 +168,55 @@ If you ask for something that conflicts with the plan being implemented, the age
 
 | File | In git? | Purpose | Agent may edit it freely? |
 |---|---|---|---|
-| `AGENTS.md` | yes | The one instruction file every agent reads | only on `init` or when asked |
+| `AGENTS.md` | yes | Project knowledge and the working agreement, read by every agent | only on `init` or when you approve a proposed addition |
 | `CLAUDE.md` | yes | Bridge for Claude Code (`@AGENTS.md`) | only on `init` or when asked |
 | `GEMINI.md` | yes | Bridge for Gemini CLI (`@./AGENTS.md`) | only on `init` or when asked |
-| `PLAN.md` | yes | Task-by-task blueprint any agent can take over | **no, permission for every change** |
-| `CONTEXT.md` | **no (gitignored)** | Shared memory between sessions and models | yes, kept short and current |
-| `README.md` | yes | Project docs, must include the badge block | when the task involves it |
+| `PLAN.md` | yes | Task-by-task blueprint any agent can take over | **no**; only ticks tasks of a plan you approved |
 | `PLAN-DONE.md` | yes | Archive of finished tasks, keeps `PLAN.md` small | **no, same rule as `PLAN.md`** |
-| `.claude/settings.json` | yes | Claude Code permission rules enforcing the strict rules | only on `init` or when asked |
+| `CONTEXT.md` | **no (gitignored)** | Where work stands: focus, open questions, fresh gotchas | yes, kept to about 25 lines |
+| `README.md` | yes | Project docs, plus your badge if you chose one | when the task involves it |
+| `.claude/settings.json` | yes | Claude Code permission rules enforcing the agreement | only on `init` or when asked |
 
-Templates for all of them are in [`skills/project-expert/references/templates.md`](skills/project-expert/references/templates.md).
+Templates are in [`skills/project-expert/references/init.md`](skills/project-expert/references/init.md) and [`skills/project-expert/references/planning.md`](skills/project-expert/references/planning.md).
 
 ## Working with multiple agents
 
-Only after you approve the plan may the agent launch several agents in parallel. It splits work by independent tasks that touch different files, never lets two agents edit the same file, and passes the strict rules (git, `PLAN.md`, security) to each sub-agent. If your environment can't run parallel agents, work simply continues one task at a time.
+Only after you approve the plan may the agent launch several agents in parallel. It splits work by independent plan tasks, never lets two agents edit the same file, and points each sub-agent at `AGENTS.md`. Sub-agents don't run permission-gated git commands or edit `PLAN.md`. If your environment can't run parallel agents, work continues one task at a time.
 
 ## Customizing
 
-All behavior lives in two files:
+All behavior lives in three files:
 
-- [`skills/project-expert/SKILL.md`](skills/project-expert/SKILL.md): the rules and workflow.
-- [`skills/project-expert/references/templates.md`](skills/project-expert/references/templates.md): templates for `AGENTS.md`, `PLAN.md`, `CONTEXT.md` and the README badge.
+- [`skills/project-expert/SKILL.md`](skills/project-expert/SKILL.md): the working agreement. `init` copies it into each project's `AGENTS.md`.
+- [`skills/project-expert/references/init.md`](skills/project-expert/references/init.md): the `init` procedure, enforcement settings and the `AGENTS.md`, bridge, `CONTEXT.md` and badge templates.
+- [`skills/project-expert/references/planning.md`](skills/project-expert/references/planning.md): the `PLAN.md` template and the multi-agent rules.
 
-Edit them, reinstall, and restart your agent. Keep the skill folder free of a `README.md`; this repo-level README is for people, not for the skill.
+Edit them, reinstall, and restart your agent. Projects that were already initialized keep their own copy of the agreement in `AGENTS.md`; run `init` again to refresh it. Keep the skill folder free of a `README.md`; this repo-level README is for people, not for the skill.
 
 ## Releasing
 
-Releases are automated by [`.github/workflows/release.yml`](.github/workflows/release.yml). Pushing a version tag validates the skill, builds `project-expert.skill`, and publishes a GitHub Release with it attached:
+`npx skills add` installs whatever is on the default branch, so a push to `main` is what users get. Keep `main` releasable.
+
+Pushing a version tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which validates the skill and publishes a GitHub Release as a version marker:
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The one-line installers and the Claude.ai download always use the **latest** release, so publish a release before sharing the install commands.
-
-To build the package by hand instead:
-
-```bash
-cd skills && zip -r ../project-expert.skill project-expert
-```
-
 ## Troubleshooting
 
-**The agent doesn't seem to use the skill.** Mention it by name ("use the project-expert skill"), confirm it is enabled (Claude.ai) or installed in the skills folder (Claude Code), and restart Claude Code after installing.
-
-**The one-line installer fails with 404.** No release has been published yet. Push a version tag (see [Releasing](#releasing)) and try again.
+**The agent doesn't seem to use the skill.** Mention it by name ("use the project-expert skill"), confirm `npx skills list` shows it for your agent, and restart the agent after installing.
 
 **`npx skills add` can't find the skill.** Check that the repo is public and the command uses `sharafas-om/project-expert-skill`.
 
-**"unzip or python3 is required".** Install one of them, or use Option 1 or 4.
+**The agent asks too many questions.** It should ask only what it can't find in the code. Add the missing fact to `AGENTS.md` (glossary, invariants or recipes) so no agent has to ask again.
 
-**The agent asks too many questions.** That is the first rule working as intended. Give more detail up front, and it will ask less.
+**The agent asks before `git status`.** The project's `AGENTS.md` or `.claude/settings.json` predates the read-only git rule. Run `init` again to refresh them.
 
 **The agent ignores the project rules.** Check the file is named `AGENTS.md` (plural, not the legacy `AGENT.md`). For Claude Code, an existing `CLAUDE.md` takes priority over `AGENTS.md`, so it must contain `@AGENTS.md`. For Gemini CLI, `GEMINI.md` must contain `@./AGENTS.md`. Run `init` to set both up.
 
-**`CONTEXT.md` shows up in git.** It should be gitignored. Add `CONTEXT.md` to your project's `.gitignore`; `init` lists this as a task if it's missing.
+**`CONTEXT.md` shows up in git.** It should be gitignored. Add `CONTEXT.md` to your project's `.gitignore`; `init` includes this in its list if it's missing.
 
 ## Contributing
 

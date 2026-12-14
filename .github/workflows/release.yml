@@ -18,15 +18,14 @@ jobs:
         run: |
           f=skills/project-expert/SKILL.md
           test -f "$f"
-          test -f skills/project-expert/references/templates.md
+          test -f skills/project-expert/references/init.md
+          test -f skills/project-expert/references/planning.md
           grep -q '^name: project-expert$' "$f"
           grep -q '^description: .\+' "$f"
           grep -q 'buymeacoffee.com/sharafas.om' README.md
-          grep -q 'buymeacoffee.com/sharafas.om' skills/project-expert/references/templates.md
           # instruction file must be AGENTS.md (plural); AGENT.md only as "legacy"
           if grep -rn 'AGENT\.md' skills README.md | grep -vi legacy; then exit 1; fi
           d=$(sed -n 's/^description: //p' "$f"); test ${#d} -le 1024
-          bash -n install.sh
 
       - name: Build package
         run: |
