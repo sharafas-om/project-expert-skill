@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate
         run: |
@@ -22,6 +22,7 @@ jobs:
           test -f skills/project-expert/references/planning.md
           grep -q '^name: project-expert$' "$f"
           grep -q '^description: .\+' "$f"
+          grep -q '^Agreement version: [0-9]\+$' "$f"
           grep -q 'buymeacoffee.com/sharafas.om' README.md
           # instruction file must be AGENTS.md (plural); AGENT.md only as "legacy"
           if grep -rn 'AGENT\.md' skills README.md | grep -vi legacy; then exit 1; fi

@@ -26,7 +26,8 @@ The agent learns the project before changing it, looks things up before asking, 
 ## What you get
 
 - **A project expert.** `init` writes an `AGENTS.md` with the architecture, a "where to change what" map, recipes, a glossary, invariants and verified commands, so every session starts informed.
-- **Fewer interruptions.** The agent answers its own questions from the code and asks only when the answer changes what it builds.
+- **No guessing.** The agent answers its own questions from the code first. What it still can't find, it asks in one message, with options and its own recommendation for each.
+- **Current tech.** It checks the version your project has installed, follows the official docs for that version, avoids deprecated APIs and tells you about outdated dependencies.
 - **Process that fits the task.** A typo fix is just done. A feature gets a short plan. A milestone gets a `PLAN.md` any other agent can take over.
 - **Git under your control.** Reading history is free; every command that changes anything needs your permission, each time.
 - **Verified work.** The agent runs the narrowest test that covers the change and tells you the result.
@@ -48,15 +49,15 @@ After `init`, a normal session pays for `AGENTS.md` and a few lines of `CONTEXT.
 
 | # | Rule |
 |---|------|
-| 1 | Look it up, then ask only if it matters. Small gaps become a one-line stated assumption. |
-| 2 | Read-only git (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `grep`) is free. Every other git command needs permission, per command, never reused. |
+| 1 | Look it up, then ask; never guess. Every question comes with options and the agent's recommendation. Only small, easily reversed internal details may be assumed, and each one is reported. |
+| 2 | Read-only git (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `grep`) is free. Every other git command, and every `gh`/`glab` command that writes, needs permission, per command, never reused. |
 | 3 | No co-author label or AI attribution on commits or pull requests. |
 | 4 | `PLAN.md` content is never changed without permission. Approving a plan lets the agent tick its tasks as done. Work that breaks the plan is refused. |
 | 5 | Smallest correct change. Clean architecture, no unnecessary wrappers or functions. |
 | 6 | Security is never weakened, even if you ask. |
 | 7 | Understand before changing. Sensitive changes need permission first. |
-| 8 | Prove it works: run the narrowest test and report the result. Verifier agents follow your `ask` / `always` / `never` setting. |
-| 9 | Research uses the latest official documentation, and the source is named. |
+| 8 | Prove it works: run the narrowest test and report the result. Never weaken a test or skip a check to get a pass; stop and report after two failed attempts. Verifier agents follow your `ask` / `always` / `never` setting. |
+| 9 | Current, official sources: docs for the version the project has installed, no deprecated APIs, latest stable for new dependencies, outdated ones reported but not upgraded unasked. |
 | 10 | Stay in scope. Ask before touching files outside the task's area or deleting files it didn't create. |
 | 11 | Token discipline: search before reading, never re-read unchanged files, run one test not the suite. |
 
@@ -76,8 +77,8 @@ Rules in a prompt can be forgotten in a long session. `init` therefore proposes 
 
 Other tools keep these settings in your user config, which the agent never edits. Set them yourself:
 
-- **Codex:** in `~/.codex/config.toml`, add `[projects."/path/to/project"]` with `trust_level = "untrusted"`. Avoid `--full-auto` and full-access mode.
-- **Gemini CLI:** keep the default approval mode; never use `--yolo`.
+- **Codex:** in `~/.codex/config.toml`, add `[projects."/path/to/project"]` with `trust_level = "untrusted"` and leave `approval_policy` unset. Avoid `--dangerously-bypass-approvals-and-sandbox` (`--yolo`) and full-access mode.
+- **Gemini CLI:** keep the default approval mode; never use `--approval-mode=yolo` or `--yolo`.
 - **Copilot, Cursor, Windsurf:** keep "ask before running commands and editing" on; don't enable auto-run.
 
 ## Install
@@ -103,11 +104,12 @@ Agent Skills is an open standard, but support differs per tool. The `skills` CLI
 
 | Agent | Reads | What `init` sets up |
 |---|---|---|
-| Codex, Cursor, GitHub Copilot, Windsurf, Zed, Aider, Jules, opencode, many more | `AGENTS.md` | nothing extra |
+| Codex, Cursor, GitHub Copilot, Windsurf, Zed, Jules, opencode, many more | `AGENTS.md` | nothing extra |
+| Aider | only files you list | nothing; add `read: AGENTS.md` to `.aider.conf.yml` yourself |
 | Claude Code | `CLAUDE.md` first, `AGENTS.md` only when no `CLAUDE.md` exists | `CLAUDE.md` containing `@AGENTS.md` |
 | Gemini CLI | `GEMINI.md` | `GEMINI.md` containing `@./AGENTS.md` |
 
-Note the name: it is `AGENTS.md`, plural. A legacy `AGENT.md` (singular) is not read by these tools.
+Note the name: it is `AGENTS.md`, plural. Most tools ignore a legacy `AGENT.md` (singular), and Zed loads only the first instruction file it finds (a leftover `.rules`, `.cursorrules` or legacy `AGENT.md` wins over `AGENTS.md`), so `init` merges those files into `AGENTS.md`.
 
 ### Check that it works
 
@@ -126,8 +128,8 @@ It should list the rules above.
 The agent will:
 
 1. Analyze the project (structure, stack, commands, architecture, conventions, domain terms).
-2. Ask two things: when it should launch verifier agents (`ask`, `always` or `never`), and whether you want a support badge in `README.md`.
-3. Show one list of everything it would create or change, and wait for your approval.
+2. Ask once, with its recommendation for each question: anything it could not find in the code, when it should launch verifier agents (`ask`, `always` or `never`), and whether you want a support badge in `README.md`.
+3. Show, in the same message, one list of everything it would create or change, and wait for your approval.
 4. Write `AGENTS.md`, the `CLAUDE.md`/`GEMINI.md` bridges, `CONTEXT.md` and the enforcement settings.
 5. Report what it found, what changed, and what is still pending.
 
@@ -148,7 +150,7 @@ The badge is off unless you want it. During `init` the agent asks, and you can a
 
 > **You:** Add password reset to the API.
 >
-> **Agent:** The project already sends mail through `app/mail.py` and sessions expire after 24h, so I'll reuse both. One question: how long should a reset link stay valid? This also touches authentication, so I need your go-ahead before I change that area. After your answer I'll propose the `PLAN.md` tasks.
+> **Agent:** The project already sends mail through `app/mail.py` and sessions expire after 24h, so I'll reuse both. One question: how long should a reset link stay valid? I recommend 30 minutes, which is short enough to limit a leaked link and long enough for slow mail. This also touches authentication, so I need your go-ahead before I change that area. After your answer I'll propose the `PLAN.md` tasks.
 
 ### Git permission in practice
 
@@ -210,7 +212,7 @@ git push origin v1.0.0
 
 **`npx skills add` can't find the skill.** Check that the repo is public and the command uses `sharafas-om/project-expert-skill`.
 
-**The agent asks too many questions.** It should ask only what it can't find in the code. Add the missing fact to `AGENTS.md` (glossary, invariants or recipes) so no agent has to ask again.
+**The agent asks too many questions.** It should ask only what it can't find in the code, in one message. Add the missing fact to `AGENTS.md` (glossary, invariants or recipes) so no agent has to ask again.
 
 **The agent asks before `git status`.** The project's `AGENTS.md` or `.claude/settings.json` predates the read-only git rule. Run `init` again to refresh them.
 

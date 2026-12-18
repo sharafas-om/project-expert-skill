@@ -8,14 +8,14 @@ Contents: [Procedure](#procedure) · [AGENTS.md](#agentsmd) · [Bridges](#claude
 
 1. **Analyze.** Structure, stack, entry points, run/build/test/lint commands (including how to run a single test), layers and dependency direction, conventions, domain terms, existing docs, CI, env handling. Use read-only git (`log`, `blame`) where history explains a design. Search and sample; do not read every file. Run the test and lint commands once if the tool lets you, so `AGENTS.md` records verified commands and not guesses.
 2. **Check what exists:** `AGENTS.md`, the `CLAUDE.md` and `GEMINI.md` bridges, `PLAN.md`, `CONTEXT.md`, `README.md`, `.claude/settings.json`, and a `.gitignore` entry for `CONTEXT.md`.
-   - **Legacy `AGENT.md` (singular):** no major agent reads it. Include renaming it to `AGENTS.md` (or merging, if both exist) in your list.
-   - **Other instruction files** (`.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.windsurfrules`, `.clinerules`, a `CLAUDE.md` or `GEMINI.md` with real content): include merging their content into `AGENTS.md` and turning them into bridges. Never drop useful content.
-3. **Ask once, in one message:**
+   - **Legacy `AGENT.md` (singular):** most agents ignore it, and the few that read it (Amp, Zed, Windsurf) can pick it instead of `AGENTS.md`. Include renaming it to `AGENTS.md` (or merging, if both exist) in your list.
+   - **Other instruction files** (`.rules`, `.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.windsurfrules`, `.clinerules`, a `CLAUDE.md` or `GEMINI.md` with real content): include merging their content into `AGENTS.md` and turning them into bridges. Never drop useful content. Zed loads only the first of these files it finds, so one left behind hides `AGENTS.md` there.
+3. **Ask once, in one message.** Give each question its options and the one you recommend, with the reason:
    - The questions your analysis could not answer and that change what you write.
    - **Verifier agents:** should a separate tester/verifier agent run after tasks: `ask` each time (default), `always`, or `never`?
    - **README badge:** "Do you want a support badge (for example Buy Me A Coffee) in `README.md`?" It is optional and off by default. If yes, take their username or link, or a complete HTML/Markdown block of their own (see [README badge](#readme-badge-optional)).
    - The list of everything you will create, change, rename or merge, including the enforcement settings below. Wait for approval of the list; that approval covers the listed items, so do not ask again per file. A `PLAN.md` change is always shown as an exact edit.
-4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the two settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an older `AGENTS.md` has a "Strict rules" section from a previous version of this skill, replace it with the agreement.
+4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the two settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an existing `AGENTS.md` has an agreement with a lower or missing `Agreement version`, or a "Strict rules" section from a previous version of this skill, replace that section with the current agreement.
 5. **Add the bridges**, the enforcement settings, and the badge if the user chose one.
 6. **Create or refresh `CONTEXT.md`** and make sure `.gitignore` lists it.
 7. **Report briefly:** what you found, what you wrote, what is pending. Tell the user which user-level settings to check for their other tools (see [Enforcement settings](#enforcement-settings)).
@@ -89,6 +89,8 @@ Claude Code loads `AGENTS.md` by itself only in recent versions and only when no
 ```
 
 Tool-specific extras may stay in a bridge below the import line.
+
+Aider does not load `AGENTS.md` by itself. If the user works with Aider, tell them to add `read: AGENTS.md` to `.aider.conf.yml`.
 
 ## CONTEXT.md
 
@@ -166,6 +168,28 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
       "Bash(git revert *)",
       "Bash(git config *)",
       "Bash(git remote *)",
+      "Bash(git apply *)",
+      "Bash(git am *)",
+      "Bash(git worktree *)",
+      "Bash(git submodule *)",
+      "Bash(git update-ref *)",
+      "Bash(git gc *)",
+      "Bash(git init *)",
+      "Bash(git clone *)",
+      "Bash(git bisect *)",
+      "Bash(git -C *)",
+      "Bash(git -c *)",
+      "Bash(git * --output*)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr close *)",
+      "Bash(gh pr comment *)",
+      "Bash(gh pr review *)",
+      "Bash(gh release *)",
+      "Bash(gh repo *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh api *)",
       "Edit(/PLAN.md)",
       "Edit(/PLAN-DONE.md)"
     ],
@@ -177,15 +201,16 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
 }
 ```
 
-- **Windows:** the PowerShell tool has its own rules. Add a `PowerShell(git ...)` copy of every `Bash(git ...)` line.
-- `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 3).
-- A trailing ` *` also matches the bare command, and each part of a compound command is checked separately. A form such as `git -C <dir> push` is not matched, so the written rule still applies: ask in chat.
-- The `.env` patterns match at any depth and also cover `.env.example`. If the project needs agents to read an example file, narrow the second pattern with the user.
+- **Windows:** the PowerShell tool has its own rules. Add a `PowerShell(...)` copy of every `Bash(git ...)` and `Bash(gh ...)` line.
+- `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 3). On Claude Code 2.1.281 or later, `"attribution": false` does the same; the form above also works on older versions.
+- A trailing ` *` also matches the bare command, and each part of a compound command is checked separately. An `ask` rule wins over an `allow` rule, so `git diff --output=<file>` prompts even though `git diff` is allowed.
+- A rule matches only the form it names: `Bash(git push *)` does not match `git -C <dir> push`. The `git -C` and `git -c` entries catch those two forms; for any other unusual form the written rule still applies: ask in chat. Permission rules reduce mistakes; they are not a security boundary.
+- The `.env` patterns match at any depth under the folder Claude Code was started in, and also cover `.env.example`. If the project needs agents to read an example file, narrow the second pattern with the user.
 - The deny rules cover the file tools and common shell readers (`cat`, `head`, `tail`), not every script. Do not rely on them as the only protection for secrets.
 - If the file already exists, merge these entries in and keep every existing rule. Add project-specific entries (other secret files, deploy commands) only after asking.
 
 **Other tools** keep approval settings in user-level config outside the project. Never edit those; tell the user:
 
-- **Codex:** in `~/.codex/config.toml`, add `[projects."<absolute project path>"]` with `trust_level = "untrusted"`. Do not use `--full-auto`, `danger-full-access` or `approval_policy = "never"`.
-- **Gemini CLI:** keep the default approval mode; never start it with `--yolo`.
+- **Codex:** in `~/.codex/config.toml`, add `[projects."<absolute project path>"]` with `trust_level = "untrusted"`, and leave `approval_policy` unset (setting it overrides the project's trust level). Do not use `--dangerously-bypass-approvals-and-sandbox` (alias `--yolo`), the older `--full-auto`, `danger-full-access` or `approval_policy = "never"`.
+- **Gemini CLI:** keep the default approval mode; never start it with `--approval-mode=yolo` or `--yolo`.
 - **GitHub Copilot, Cursor, Windsurf and others:** keep agent mode on "ask before running commands and editing"; do not enable auto-run or auto-approve.
