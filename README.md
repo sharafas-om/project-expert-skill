@@ -29,7 +29,7 @@ The agent learns the project before changing it, looks things up before asking, 
 - **No guessing.** The agent answers its own questions from the code first. What it still can't find, it asks in one message, with options and its own recommendation for each.
 - **Current tech.** It checks the version your project has installed, follows the official docs for that version, avoids deprecated APIs and tells you about outdated dependencies.
 - **Process that fits the task.** A typo fix is just done. A feature gets a short plan. A milestone gets a `PLAN.md` any other agent can take over.
-- **Git under your control.** Reading history is free; every command that changes anything needs your permission, each time.
+- **Git under your control.** Reading history is free; every command that changes anything needs your permission, each time. The agent never works on the default branch without asking first.
 - **Verified work.** The agent runs the narrowest test that covers the change and tells you the result.
 - **One reply per task.** Everything that needs you arrives together in the closing message.
 
@@ -51,15 +51,16 @@ After `init`, a normal session pays for `AGENTS.md` and a few lines of `CONTEXT.
 |---|------|
 | 1 | Look it up, then ask; never guess. Every question comes with options and the agent's recommendation. Only small, easily reversed internal details may be assumed, and each one is reported. |
 | 2 | Read-only git (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `grep`) is free. Every other git command, and every `gh`/`glab` command that writes, needs permission, per command, never reused. |
-| 3 | No co-author label or AI attribution on commits or pull requests. |
-| 4 | `PLAN.md` content is never changed without permission. Approving a plan lets the agent tick its tasks as done. Work that breaks the plan is refused. |
-| 5 | Smallest correct change. Clean architecture, no unnecessary wrappers or functions. |
-| 6 | Security is never weakened, even if you ask. |
-| 7 | Understand before changing. Sensitive changes need permission first. |
-| 8 | Prove it works: run the narrowest test and report the result. Never weaken a test or skip a check to get a pass; stop and report after two failed attempts. Verifier agents follow your `ask` / `always` / `never` setting. |
-| 9 | Current, official sources: docs for the version the project has installed, no deprecated APIs, latest stable for new dependencies, outdated ones reported but not upgraded unasked. |
-| 10 | Stay in scope. Ask before touching files outside the task's area or deleting files it didn't create. |
-| 11 | Token discipline: search before reading, never re-read unchanged files, run one test not the suite. |
+| 3 | Never work on the default branch (`main`, `master`, or the one `AGENTS.md` names) without permission. The agent checks the branch before its first edit and asks: create a branch, or work here. Permission covers one task. Every commit, push or merge request names the branch it lands on. |
+| 4 | No co-author label or AI attribution on commits or pull requests. |
+| 5 | `PLAN.md` content is never changed without permission. Approving a plan lets the agent tick its tasks as done. Work that breaks the plan is refused. |
+| 6 | Smallest correct change. Clean architecture, no unnecessary wrappers or functions. |
+| 7 | Security is never weakened, even if you ask. |
+| 8 | Understand before changing. Sensitive changes need permission first. |
+| 9 | Prove it works: run the narrowest test and report the result. Never weaken a test or skip a check to get a pass; stop and report after two failed attempts. Verifier agents follow your `ask` / `always` / `never` setting. |
+| 10 | Current, official sources: docs for the version the project has installed, no deprecated APIs, latest stable for new dependencies, outdated ones reported but not upgraded unasked. |
+| 11 | Stay in scope. Ask before touching files outside the task's area or deleting files it didn't create. |
+| 12 | Token discipline: search before reading, never re-read unchanged files, run one test not the suite. |
 
 Sensitive changes that always need permission: authentication/authorization, secrets and env files, payments, database schema and migrations, deleting or moving files or data, CI/CD and deployment config, dependency additions or major upgrades (exact name and version, official registry only), public API contracts, security configuration, and anything irreversible.
 
@@ -73,7 +74,7 @@ Sensitive changes that always need permission: authentication/authorization, sec
 
 ### Enforced by the tool, not just the prompt
 
-Rules in a prompt can be forgotten in a long session. `init` therefore proposes a committed `.claude/settings.json` that makes Claude Code itself ask before git commands that change anything and before `PLAN.md` edits, block reading `.env` files, and drop its commit attribution. When the tool shows that prompt, the agent doesn't ask a second time in chat.
+Rules in a prompt can be forgotten in a long session. `init` therefore proposes a committed `.claude/settings.json` that makes Claude Code itself ask before git commands that change anything and before `PLAN.md` edits, block reading `.env` files, and drop its commit attribution. When the tool shows that prompt, the agent doesn't ask a second time in chat. The default-branch rule depends on the current branch, which permission rules cannot see, so it stays a written rule backed by the commit, push and merge prompts.
 
 Other tools keep these settings in your user config, which the agent never edits. Set them yourself:
 
@@ -154,13 +155,17 @@ The badge is off unless you want it. During `init` the agent asks, and you can a
 
 ### Git permission in practice
 
-> **Agent:** *(runs `git status` and `git diff` without asking)* The change is ready. I'd like to run `git commit -m "Add password reset"`. May I?
+> **Agent:** *(runs `git status` without asking)* You're on `main`. I recommend a branch, `feature/password-reset`, so `main` stays releasable. May I run `git switch -c feature/password-reset`, or do you want the work on `main`?
+>
+> **You:** Create the branch.
+>
+> *(Later)* **Agent:** The change is ready. I'd like to run `git commit -m "Add password reset"` on `feature/password-reset`. May I?
 >
 > **You:** Yes.
 >
-> *(Later)* **Agent:** I'd like to run `git commit -m "Fix reset link expiry"`. May I?
+> *(Later)* **Agent:** I'd like to run `git commit -m "Fix reset link expiry"` on `feature/password-reset`. May I?
 
-That repeat is intentional. Permission for a command that changes something is never carried over.
+That repeat is intentional. Permission for a command that changes something is never carried over, and neither is permission to work on the default branch.
 
 ### When a request breaks the plan
 

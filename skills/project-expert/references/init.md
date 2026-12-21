@@ -13,9 +13,10 @@ Contents: [Procedure](#procedure) · [AGENTS.md](#agentsmd) · [Bridges](#claude
 3. **Ask once, in one message.** Give each question its options and the one you recommend, with the reason:
    - The questions your analysis could not answer and that change what you write.
    - **Verifier agents:** should a separate tester/verifier agent run after tasks: `ask` each time (default), `always`, or `never`?
+   - **Default branch:** if `git status` shows you are on it, ask whether to create a branch for the init changes (recommended) or write them here (rule 3).
    - **README badge:** "Do you want a support badge (for example Buy Me A Coffee) in `README.md`?" It is optional and off by default. If yes, take their username or link, or a complete HTML/Markdown block of their own (see [README badge](#readme-badge-optional)).
    - The list of everything you will create, change, rename or merge, including the enforcement settings below. Wait for approval of the list; that approval covers the listed items, so do not ask again per file. A `PLAN.md` change is always shown as an exact edit.
-4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the two settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an existing `AGENTS.md` has an agreement with a lower or missing `Agreement version`, or a "Strict rules" section from a previous version of this skill, replace that section with the current agreement.
+4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an existing `AGENTS.md` has an agreement with a lower or missing `Agreement version`, or a "Strict rules" section from a previous version of this skill, replace that section with the current agreement.
 5. **Add the bridges**, the enforcement settings, and the badge if the user chose one.
 6. **Create or refresh `CONTEXT.md`** and make sure `.gitignore` lists it.
 7. **Report briefly:** what you found, what you wrote, what is pending. Tell the user which user-level settings to check for their other tools (see [Enforcement settings](#enforcement-settings)).
@@ -60,6 +61,7 @@ One instruction file for every agent, at the repository root, named `AGENTS.md` 
 - <e.g. lint passes, the tests covering the change pass, no new warnings>
 
 ## Settings
+- **Default branch:** <e.g. main; agents never work on it without permission>
 - **Verifier agents:** <ask | always | never>
 - **README badge:** <none, or the exact block to keep in README.md>
 
@@ -177,6 +179,13 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
       "Bash(git init *)",
       "Bash(git clone *)",
       "Bash(git bisect *)",
+      "Bash(git notes *)",
+      "Bash(git replace *)",
+      "Bash(git filter-branch *)",
+      "Bash(git reflog *)",
+      "Bash(git prune *)",
+      "Bash(git update-index *)",
+      "Bash(git symbolic-ref *)",
       "Bash(git -C *)",
       "Bash(git -c *)",
       "Bash(git * --output*)",
@@ -186,10 +195,44 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
       "Bash(gh pr close *)",
       "Bash(gh pr comment *)",
       "Bash(gh pr review *)",
+      "Bash(gh pr ready *)",
+      "Bash(gh pr reopen *)",
+      "Bash(gh issue create *)",
+      "Bash(gh issue edit *)",
+      "Bash(gh issue close *)",
+      "Bash(gh issue reopen *)",
+      "Bash(gh issue comment *)",
+      "Bash(gh issue delete *)",
       "Bash(gh release *)",
       "Bash(gh repo *)",
       "Bash(gh workflow run *)",
+      "Bash(gh workflow enable *)",
+      "Bash(gh workflow disable *)",
+      "Bash(gh run rerun *)",
+      "Bash(gh run cancel *)",
+      "Bash(gh secret *)",
+      "Bash(gh variable *)",
       "Bash(gh api *)",
+      "Bash(glab mr create *)",
+      "Bash(glab mr update *)",
+      "Bash(glab mr merge *)",
+      "Bash(glab mr close *)",
+      "Bash(glab mr reopen *)",
+      "Bash(glab mr approve *)",
+      "Bash(glab mr note *)",
+      "Bash(glab issue create *)",
+      "Bash(glab issue update *)",
+      "Bash(glab issue close *)",
+      "Bash(glab issue reopen *)",
+      "Bash(glab issue note *)",
+      "Bash(glab issue delete *)",
+      "Bash(glab release *)",
+      "Bash(glab repo *)",
+      "Bash(glab ci run *)",
+      "Bash(glab ci retry *)",
+      "Bash(glab ci cancel *)",
+      "Bash(glab variable *)",
+      "Bash(glab api *)",
       "Edit(/PLAN.md)",
       "Edit(/PLAN-DONE.md)"
     ],
@@ -201,8 +244,9 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
 }
 ```
 
-- **Windows:** the PowerShell tool has its own rules. Add a `PowerShell(...)` copy of every `Bash(git ...)` and `Bash(gh ...)` line.
-- `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 3). On Claude Code 2.1.281 or later, `"attribution": false` does the same; the form above also works on older versions.
+- **Windows:** the PowerShell tool has its own rules. Add a `PowerShell(...)` copy of every `Bash(git ...)`, `Bash(gh ...)` and `Bash(glab ...)` line.
+- The default-branch rule (rule 3) depends on the current branch, which permission rules cannot see, so it stays a written rule. The `ask` prompts on `git commit`, `git push` and `git merge` are its backstop.
+- `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 4). On Claude Code 2.1.281 or later, `"attribution": false` does the same; the form above also works on older versions.
 - A trailing ` *` also matches the bare command, and each part of a compound command is checked separately. An `ask` rule wins over an `allow` rule, so `git diff --output=<file>` prompts even though `git diff` is allowed.
 - A rule matches only the form it names: `Bash(git push *)` does not match `git -C <dir> push`. The `git -C` and `git -c` entries catch those two forms; for any other unusual form the written rule still applies: ask in chat. Permission rules reduce mistakes; they are not a security boundary.
 - The `.env` patterns match at any depth under the folder Claude Code was started in, and also cover `.env.example`. If the project needs agents to read an example file, narrow the second pattern with the user.
