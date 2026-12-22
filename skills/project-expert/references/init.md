@@ -6,24 +6,23 @@ Contents: [Procedure](#procedure) · [AGENTS.md](#agentsmd) · [Bridges](#claude
 
 ## Procedure
 
-1. **Analyze.** Structure, stack, entry points, run/build/test/lint commands (including how to run a single test), layers and dependency direction, conventions, domain terms, existing docs, CI, env handling. Use read-only git (`log`, `blame`) where history explains a design. Search and sample; do not read every file. Run the test and lint commands once if the tool lets you, so `AGENTS.md` records verified commands and not guesses.
+1. **Analyze.** Structure, stack, entry points, run/build/test/lint commands (including how to run a single test), layers and dependency direction, conventions, domain terms, existing docs, CI, env handling. Also the security picture: where untrusted input enters, how authentication and authorization are done and where the checks live, where secrets are kept and loaded, which data is sensitive, and the known pitfalls of this stack. Never open secret files to learn this; read the code that loads them. Use read-only git (`log`, `blame`) where history explains a design. Search and sample; do not read every file. Run the test and lint commands once if the tool lets you, so `AGENTS.md` records verified commands and not guesses.
 2. **Check what exists:** `AGENTS.md`, the `CLAUDE.md` and `GEMINI.md` bridges, `PLAN.md`, `CONTEXT.md`, `README.md`, `.claude/settings.json`, and a `.gitignore` entry for `CONTEXT.md`.
    - **Legacy `AGENT.md` (singular):** most agents ignore it, and the few that read it (Amp, Zed, Windsurf) can pick it instead of `AGENTS.md`. Include renaming it to `AGENTS.md` (or merging, if both exist) in your list.
    - **Other instruction files** (`.rules`, `.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.windsurfrules`, `.clinerules`, a `CLAUDE.md` or `GEMINI.md` with real content): include merging their content into `AGENTS.md` and turning them into bridges. Never drop useful content. Zed loads only the first of these files it finds, so one left behind hides `AGENTS.md` there.
 3. **Ask once, in one message.** Give each question its options and the one you recommend, with the reason:
    - The questions your analysis could not answer and that change what you write.
-   - **Verifier agents:** should a separate tester/verifier agent run after tasks: `ask` each time (default), `always`, or `never`?
    - **Default branch:** if `git status` shows you are on it, ask whether to create a branch for the init changes (recommended) or write them here (rule 3).
    - **README badge:** "Do you want a support badge (for example Buy Me A Coffee) in `README.md`?" It is optional and off by default. If yes, take their username or link, or a complete HTML/Markdown block of their own (see [README badge](#readme-badge-optional)).
-   - The list of everything you will create, change, rename or merge, including the enforcement settings below. Wait for approval of the list; that approval covers the listed items, so do not ask again per file. A `PLAN.md` change is always shown as an exact edit.
-4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an existing `AGENTS.md` has an agreement with a lower or missing `Agreement version`, or a "Strict rules" section from a previous version of this skill, replace that section with the current agreement.
+   - The list of everything you will create, change, rename or merge, including the enforcement settings below. Wait for approval of the list; that approval covers the listed items, so do not ask again per file. `init` never touches an existing `PLAN.md`.
+4. **Write `AGENTS.md`** from the template. Fill the project sections from your analysis, record the settings, and copy the whole "Working agreement" section of `SKILL.md` verbatim so agents without this skill follow the same rules. If an existing `AGENTS.md` has an agreement with a lower or missing `Agreement version`, or a "Strict rules" section from a previous version of this skill, replace that section with the current agreement. Leftovers of earlier versions go on your list too: the `Verifier agents` setting in `AGENTS.md` (agents now always ask), and the `Edit(/PLAN.md)` and `Edit(/PLAN-DONE.md)` lines in `.claude/settings.json`. Leave an existing `PLAN-DONE.md` alone and mention that it is no longer used.
 5. **Add the bridges**, the enforcement settings, and the badge if the user chose one.
 6. **Create or refresh `CONTEXT.md`** and make sure `.gitignore` lists it.
 7. **Report briefly:** what you found, what you wrote, what is pending. Tell the user which user-level settings to check for their other tools (see [Enforcement settings](#enforcement-settings)).
 
 ## AGENTS.md
 
-One instruction file for every agent, at the repository root, named `AGENTS.md` (plural, uppercase). Every session pays for it, so write facts an agent cannot see quickly from the code, one line each, and leave out any section that would be empty. Aim for under about 150 lines including the agreement.
+One instruction file for every agent, at the repository root, named `AGENTS.md` (plural, uppercase). Every session pays for it, so write facts an agent cannot see quickly from the code, one line each, and leave out any section that would be empty. Aim for under about 200 lines including the agreement.
 
 ````markdown
 # AGENTS.md
@@ -54,6 +53,13 @@ One instruction file for every agent, at the repository root, named `AGENTS.md` 
 ## Invariants
 - <something that must stay true, e.g. "every query filters by tenant_id">
 
+## Security
+- **Untrusted input enters at:** <e.g. HTTP handlers in `<path>`, webhook `<path>`, file uploads>
+- **Authentication / authorization:** <mechanism, and the one place the checks live>
+- **Secrets:** <where they are kept and how code reads them; never in the repo>
+- **Sensitive data:** <e.g. personal data in `<table>`; never logged>
+- **Stack pitfalls:** <the traps of this framework and how the project avoids them>
+
 ## Gotchas
 - <a lasting trap and how to avoid it>
 
@@ -62,12 +68,11 @@ One instruction file for every agent, at the repository root, named `AGENTS.md` 
 
 ## Settings
 - **Default branch:** <e.g. main; agents never work on it without permission>
-- **Verifier agents:** <ask | always | never>
 - **README badge:** <none, or the exact block to keep in README.md>
 
 ## Files agents use
-- `PLAN.md` (in git): the user's task-by-task plan. `PLAN-DONE.md` is its archive.
-- `CONTEXT.md` (gitignored): where work stands. Read first, keep short.
+- `PLAN.md` (in git): the plan every non-trivial task starts with. Approved by the user, ticked task by task, cleared when all tasks are done.
+- `CONTEXT.md` (gitignored): the handover note. Read first, keep short.
 - `CLAUDE.md` / `GEMINI.md`: one-line bridges that import this file. All instructions live here.
 
 ## Working agreement
@@ -96,7 +101,7 @@ Aider does not load `AGENTS.md` by itself. If the user works with Aider, tell th
 
 ## CONTEXT.md
 
-Gitignored and volatile: only what the next session needs and cannot get from `AGENTS.md` or the code. Do not repeat the project summary, map or commands here. Keep it under about 25 lines.
+Gitignored and volatile: the handover note that lets another agent continue the work. Only what the next session needs and cannot get from `AGENTS.md`, `PLAN.md` or the code. Do not repeat the project summary, map or commands here. Keep it under about 25 lines, and never put a secret in it.
 
 ```markdown
 # CONTEXT (not in git)
@@ -104,8 +109,11 @@ Gitignored and volatile: only what the next session needs and cannot get from `A
 _Updated: <date> by <agent/model>_
 
 ## Focus
+- Branch: <name>; uncommitted changes: <none | which files>
 - Working on: <PLAN.md task ID or one line>
-- Stopped at: <what is done, what is next>
+- Done: <what is finished>
+- Next step: <the exact next action>
+- Last check: `<command>` -> <result>
 
 ## Open questions
 - <awaiting the user's answer>
@@ -232,13 +240,17 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
       "Bash(glab ci retry *)",
       "Bash(glab ci cancel *)",
       "Bash(glab variable *)",
-      "Bash(glab api *)",
-      "Edit(/PLAN.md)",
-      "Edit(/PLAN-DONE.md)"
+      "Bash(glab api *)"
     ],
     "deny": [
       "Read(.env)",
-      "Read(.env.*)"
+      "Read(.env.*)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.p12)",
+      "Read(*.pfx)",
+      "Read(id_rsa*)",
+      "Read(id_ed25519*)"
     ]
   }
 }
@@ -249,7 +261,8 @@ Text rules can be forgotten in a long session; the tool's permission rules canno
 - `attribution` with empty strings removes Claude Code's commit trailer and pull request footer (rule 4). On Claude Code 2.1.281 or later, `"attribution": false` does the same; the form above also works on older versions.
 - A trailing ` *` also matches the bare command, and each part of a compound command is checked separately. An `ask` rule wins over an `allow` rule, so `git diff --output=<file>` prompts even though `git diff` is allowed.
 - A rule matches only the form it names: `Bash(git push *)` does not match `git -C <dir> push`. The `git -C` and `git -c` entries catch those two forms; for any other unusual form the written rule still applies: ask in chat. Permission rules reduce mistakes; they are not a security boundary.
-- The `.env` patterns match at any depth under the folder Claude Code was started in, and also cover `.env.example`. If the project needs agents to read an example file, narrow the second pattern with the user.
+- `PLAN.md` is not under `ask`: the agent drafts it, ticks tasks and clears it many times, and the user's approval in chat is the gate (rule 5).
+- The deny patterns match at any depth under the folder Claude Code was started in. `.env.*` also covers `.env.example`, and `*.key` or `*.pem` can match a file that is not a secret (a public certificate, test fixtures). If the project needs agents to read such a file, narrow the pattern with the user.
 - The deny rules cover the file tools and common shell readers (`cat`, `head`, `tail`), not every script. Do not rely on them as the only protection for secrets.
 - If the file already exists, merge these entries in and keep every existing rule. Add project-specific entries (other secret files, deploy commands) only after asking.
 
